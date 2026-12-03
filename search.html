@@ -1,0 +1,34 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>News Run 상세검색</title><link rel="icon" href="logo.jpg"><link rel="stylesheet" href="style.css?v=984a2d87"></head><body>
+<header class="mast"><div class="wrap brandrow"><a class="brand" href="index.html">
+<img src="logo.jpg?v=984a2d87" alt="TCHA Partners"><span><b>News Run</b><small>차파트너스 아침 뉴스</small></span></a></div></header>
+<div class="navbar"><div class="wrap navin"><nav class="top"><a href="index.html" class="">오늘</a><a href="archive.html" class="">아카이브</a><a href="search.html" class="on">상세검색</a></nav></div></div>
+<div class="wrap"><form id="sform" class="sform" autocomplete="off"><div class="frow"><label for="q">키워드</label><input id="q" type="search" placeholder="여러 단어는 모두 포함 (예: 공공관리제 수원)" autofocus></div><div class="frow"><label>기간</label><div class="period"><input id="from" type="date" aria-label="시작일"><span>~</span><input id="to" type="date" aria-label="종료일"></div><div class="chips"><button type="button" data-d="0">오늘</button><button type="button" data-d="7">최근 1주</button><button type="button" data-d="30">1개월</button><button type="button" data-d="91">3개월</button><button type="button" data-d="182">6개월</button><button type="button" data-d="365">1년</button><button type="button" data-d="-1">전체</button></div></div><div class="frow"><label for="sec">섹션</label><select id="sec"><option value="">전체 섹션</option><option value="뉴스런">뉴스런</option><option value="금리·매크로">금리·매크로</option><option value="기관투자자 동향">기관투자자 동향</option><option value="연기금 출자사업">연기금 출자사업</option><option value="산업">산업</option></select><button class="go" type="submit">검색</button></div></form><div id="cnt" class="cnt"></div><div id="res" class="res"></div><script>
+const $=s=>document.querySelector(s);let DATA=[];
+const esc=s=>(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function hl(s,ws){s=esc(s);for(const w of ws){if(!w)continue;s=s.split(esc(w)).join('<mark>'+esc(w)+'</mark>')}return s}
+const iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+function run(){
+  const q=$('#q').value.trim(),ws=q.split(/\s+/).filter(Boolean),F=$('#from').value,T=$('#to').value,f=F.replaceAll('-','.'),t=T.replaceAll('-','.'),sec=$('#sec').value;
+  const params=new URLSearchParams();if(q)params.set('q',q);if(F)params.set('from',F);if(T)params.set('to',T);if(sec)params.set('sec',sec);
+  history.replaceState(null,'','?'+params);
+  if(!ws.length&&!f&&!t&&!sec){$('#cnt').textContent='';$('#res').innerHTML='<p class="empty">키워드나 기간 중 하나만 입력해도 검색됩니다. 예: 공공관리제, 수원여객 / 최근 1주</p>';return}
+  const r=DATA.filter(a=>(!f||a.d>=f)&&(!t||a.d<=t)&&(!sec||a.s===sec)&&ws.every(w=>(a.t+' '+(a.o||'')+' '+(a.l||'')+' '+(a.b||'')).toLowerCase().includes(w.toLowerCase())))
+    .sort((x,y)=>x.d<y.d?1:x.d>y.d?-1:0);
+  $('#cnt').textContent='검색 결과 '+r.length+'건'+(f||t?` · ${f||'처음'} ~ ${t||'오늘'}`:'');
+  $('#res').innerHTML=(r.length?'':'<p class="empty">결과가 없습니다.</p>')+r.slice(0,500).map(a=>`<div class="r"><div class="meta"><span class="tag">${esc(a.s)}</span><a href="${a.d.replaceAll('.','-')}.html">${a.d}</a>${a.o?' · '+esc(a.o):''}</div>
+   <div class="t">${a.u?`<a href="${esc(a.u)}" target="_blank" rel="noopener">${hl(a.t,ws)}</a>`:hl(a.t,ws)}</div>${a.l?`<div class="one">${hl(a.l,ws)}</div>`:''}</div>`).join('')+(r.length>500?'<p class="empty">최근 500건만 표시</p>':'');
+}
+document.querySelectorAll('.chips button').forEach(b=>b.addEventListener('click',()=>{
+  const n=+b.dataset.d,now=new Date();
+  if(n<0){$('#from').value='';$('#to').value=''}else{const s=new Date(now);s.setDate(s.getDate()-n);$('#from').value=iso(s);$('#to').value=iso(now)}
+  document.querySelectorAll('.chips button').forEach(x=>x.classList.toggle('on',x===b));run()}));
+$('#sform').addEventListener('submit',e=>{e.preventDefault();run()});
+for(const id of ['#q','#sec'])$(id).addEventListener('input',run);
+for(const id of ['#from','#to'])$(id).addEventListener('change',()=>{document.querySelectorAll('.chips button').forEach(x=>x.classList.remove('on'));run()});
+fetch('search-index.json').then(r=>r.json()).then(d=>{DATA=d;const p=new URLSearchParams(location.search);
+  $('#q').value=p.get('q')||'';$('#from').value=p.get('from')||'';$('#to').value=p.get('to')||'';$('#sec').value=p.get('sec')||'';run()});
+</script>
+<footer>사내 참고용 요약입니다. 기사 저작권은 각 언론사에 있으며 전문은 원문 링크에서 확인하세요.</footer></div></body></html>
